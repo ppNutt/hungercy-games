@@ -19,15 +19,19 @@
     main { max-width: 72rem; }
     .kicker { font-size: 32px; color: #8b351f; margin-bottom: 24px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
     h1 { max-width: 14ch; font-family: Georgia, serif; font-size: clamp(56px, 10vw, 112px); font-weight: 500; line-height: .96; letter-spacing: -.05em; margin-bottom: 32px; }
-    p.lead { max-width: 25ch; font-size: clamp(32px, 4.2vw, 48px); line-height: 1.2; color: #494942; }
-    .accent { color: #8b351f; font-style: italic; }
+    ol { display: grid; gap: 20px; list-style: none; counter-reset: item; }
+    li { counter-increment: item; font-size: clamp(32px, 4.2vw, 48px); line-height: 1.2; color: #494942; }
+    li::before { content: counter(item) "."; display: inline-block; min-width: 1.5em; color: #8b351f; font-weight: 700; }
   </style>
 </head>
 <body>
   <main>
-    <p class="kicker">05 / The impact</p>
-    <h1>Make the record <span class="accent">bigger.</span></h1>
-    <p class="lead">More promises, more issues, more years—and every claim still linked to its source.</p>
+    <p class="kicker">05 / Future additions</p>
+    <h1>More clarity. More evidence.</h1>
+    <ol>
+      <li>More records</li>
+      <li>Explain why each party matched</li>
+    </ol>
   </main>
   <script src="../../walkthrough.js" data-pages="5" data-demo="../../"></script>
 </body>

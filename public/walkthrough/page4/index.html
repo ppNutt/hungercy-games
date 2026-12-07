@@ -19,15 +19,20 @@
     main { max-width: 72rem; }
     .kicker { font-size: 32px; color: #8b351f; margin-bottom: 24px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
     h1 { max-width: 14ch; font-family: Georgia, serif; font-size: clamp(56px, 10vw, 112px); font-weight: 500; line-height: .96; letter-spacing: -.05em; margin-bottom: 32px; }
-    p.lead { max-width: 25ch; font-size: clamp(32px, 4.2vw, 48px); line-height: 1.2; color: #494942; }
-    .accent { color: #8b351f; font-style: italic; }
+    ol { display: grid; gap: 20px; list-style: none; counter-reset: step; }
+    li { counter-increment: step; font-size: clamp(32px, 4.2vw, 48px); line-height: 1.2; color: #494942; }
+    li::before { content: counter(step) "."; display: inline-block; min-width: 1.5em; color: #8b351f; font-weight: 700; }
   </style>
 </head>
 <body>
   <main>
-    <p class="kicker">04 / The scoring</p>
-    <h1>Small sample. <span class="accent">Clear rules.</span></h1>
-    <p class="lead">One point for a matching issue. Add one for a completed outcome, or half for work underway.</p>
+    <p class="kicker">04 / How it works</p>
+    <h1>Three simple steps.</h1>
+    <ol>
+      <li>Input a problem</li>
+      <li>Let the animation play</li>
+      <li>Find the victor</li>
+    </ol>
   </main>
   <script src="../../walkthrough.js" data-pages="5" data-demo="../../"></script>
 </body>

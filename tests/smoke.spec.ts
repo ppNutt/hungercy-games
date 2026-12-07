@@ -119,7 +119,9 @@ test.describe('walkthrough', () => {
     const { failedRequests } = collectErrors(page)
     await page.goto('./walkthrough/page1/')
     await expect(
-      page.getByRole('heading', { name: /Trust needs receipts/ }),
+      page.getByRole('heading', {
+        name: /People don't know what each political party will do/,
+      }),
     ).toBeVisible()
     const nav = page.getByRole('navigation', { name: 'Walkthrough' })
     await expect(nav).toBeVisible()
@@ -163,13 +165,20 @@ test.describe('walkthrough', () => {
   })
 
   test('typing in an input does not change pages', async ({ page }) => {
-    await page.goto('./walkthrough/page3/')
-    const input = page.locator('#notes')
+    await page.goto('./walkthrough/page1/')
+    await page.evaluate(() => {
+      const input = document.createElement('input')
+      input.id = 'test-notes'
+      input.type = 'text'
+      document.body.append(input)
+      input.focus()
+    })
+    const input = page.locator('#test-notes')
     await input.click()
     await input.pressSequentially('hello world', { delay: 10 })
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('Space')
-    await expect(page).toHaveURL(/walkthrough\/page3\//)
+    await expect(page).toHaveURL(/walkthrough\/page1\//)
     await expect(input).toHaveValue(/hello world/)
   })
 
@@ -183,15 +192,19 @@ test.describe('walkthrough', () => {
     await expect(page).toHaveURL(/walkthrough\/page5\//)
   })
 
-  test('demo link and Demo button return to the demo', async ({ page }) => {
+  test('page 3 embeds the live demo and the Demo control stays in the slide', async ({
+    page,
+  }) => {
     await page.goto('./walkthrough/page3/')
-    await page.getByRole('link', { name: 'Open the live demo' }).click()
-    await expect(page).toHaveTitle(/The Voter's Receipt/)
-    await page.goto('./walkthrough/page1/')
+    const frame = page.frameLocator('#live-demo')
+    await expect(
+      frame.getByRole('heading', { name: /Put your concerns/ }),
+    ).toBeVisible()
     await page
       .getByRole('navigation', { name: 'Walkthrough' })
       .getByRole('button', { name: 'Demo' })
       .click()
-    await expect(page).toHaveTitle(/The Voter's Receipt/)
+    await expect(page).toHaveURL(/walkthrough\/page3\/#live-demo$/)
+    await expect(page.locator('#live-demo')).toBeVisible()
   })
 })
