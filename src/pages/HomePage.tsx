@@ -1,250 +1,291 @@
 import { motion } from 'framer-motion'
-import { ArrowUpRight, Check, CircleHelp, FileText } from 'lucide-react'
-import { useState } from 'react'
+import {
+  ArrowUpRight,
+  Check,
+  CircleHelp,
+  FileText,
+  LockKeyhole,
+  Plus,
+  RotateCcw,
+  Trophy,
+  X,
+} from 'lucide-react'
+import { useEffect, useMemo, useState, type DragEvent } from 'react'
 
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { partyProfiles } from '@/data/sample'
-import type { OutcomeStatus } from '@/types'
+import type {
+  OutcomeStatus,
+  PromiseTopic,
+} from '@/types'
+
+type MatchPhase = 'ready' | 'faceoff' | 'results'
+
+const topicLabels: Record<PromiseTopic, string> = {
+  education: 'Education',
+  housing: 'Housing',
+  health: 'Health',
+  defence: 'Defence',
+  climate: 'Climate',
+  agriculture: 'Agriculture',
+  environment: 'Environment',
+  security: 'Public safety',
+  governance: 'Parliament',
+}
 
 const statusCopy: Record<OutcomeStatus, { label: string; className: string }> = {
   completed: {
-    label: 'Completed · counted',
+    label: 'Completed',
     className: 'border-emerald-800/20 bg-emerald-800/10 text-emerald-950',
   },
   underway: {
-    label: 'Underway · not counted',
+    label: 'Underway',
     className: 'border-amber-800/20 bg-amber-800/10 text-amber-950',
   },
   proposed: {
-    label: 'Proposed · not counted',
+    label: 'Proposed',
     className: 'border-stone-400 bg-stone-100 text-stone-700',
   },
   'not-proceeding': {
-    label: 'Not proceeding · not counted',
+    label: 'Not proceeding',
     className: 'border-rose-900/20 bg-rose-900/5 text-rose-900',
   },
 }
 
-const rankedProfiles = partyProfiles
-  .map((party) => ({
-    ...party,
-    score: party.outcomes.filter((outcome) => outcome.status === 'completed')
-      .length,
-  }))
-  .sort((a, b) => b.score - a.score)
+const allRecords = partyProfiles.flatMap((party) =>
+  party.outcomes.map((outcome) => ({ party, outcome })),
+)
+
+const deliveryBonus = (status: OutcomeStatus) => {
+  if (status === 'completed') return 1
+  if (status === 'underway') return 0.5
+  return 0
+}
+
+const formatScore = (score: number) =>
+  Number.isInteger(score) ? String(score) : score.toFixed(1)
+
+const avatarPositions = [
+  { left: '12%', top: '18%' },
+  { left: '50%', top: '8%' },
+  { left: '88%', top: '18%' },
+  { left: '23%', top: '78%' },
+  { left: '77%', top: '78%' },
+]
 
 export function HomePage() {
-  const [selectedPartyId, setSelectedPartyId] = useState('greens')
-  const selectedParty = partyProfiles.find(
-    (party) => party.id === selectedPartyId,
+  const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([])
+  const [phase, setPhase] = useState<MatchPhase>('ready')
+  const [isChestHovered, setIsChestHovered] = useState(false)
+
+  useEffect(() => {
+    if (phase !== 'faceoff') return
+
+    const timer = window.setTimeout(() => setPhase('results'), 2200)
+    return () => window.clearTimeout(timer)
+  }, [phase])
+
+  const selectedRecords = useMemo(
+    () => allRecords.filter(({ outcome }) => selectedRecordIds.includes(outcome.id)),
+    [selectedRecordIds],
   )
 
-  if (!selectedParty) return null
+  const selectedTopics = useMemo(
+    () => [...new Set(selectedRecords.map(({ outcome }) => outcome.topic))],
+    [selectedRecords],
+  )
 
-  const selectedScore = selectedParty.outcomes.filter(
-    (outcome) => outcome.status === 'completed',
-  ).length
+  const scores = useMemo(
+    () =>
+      partyProfiles
+        .map((party) => {
+          const matches = selectedTopics.flatMap((topic) => {
+            const records = party.outcomes.filter(
+              (outcome) => outcome.topic === topic,
+            )
+            if (records.length === 0) return []
+
+            const bonus = Math.max(
+              ...records.map((record) => deliveryBonus(record.status)),
+            )
+            return [{ topic, points: 1 + bonus }]
+          })
+
+          return {
+            party,
+            score: matches.reduce((total, match) => total + match.points, 0),
+            matches,
+          }
+        })
+        .sort((a, b) => b.score - a.score),
+    [selectedTopics],
+  )
+
+  const topScore = scores[0]?.score ?? 0
+  const winners = scores.filter(
+    (result) => result.score === topScore && result.score > 0,
+  )
+
+  const toggleRecord = (recordId: string) => {
+    if (phase === 'faceoff') return
+
+    setPhase('ready')
+    setSelectedRecordIds((current) =>
+      current.includes(recordId)
+        ? current.filter((id) => id !== recordId)
+        : [...current, recordId],
+    )
+  }
+
+  const addRecord = (recordId: string) => {
+    if (phase === 'faceoff') return
+    if (!allRecords.some(({ outcome }) => outcome.id === recordId)) return
+
+    setPhase('ready')
+    setSelectedRecordIds((current) =>
+      current.includes(recordId) ? current : [...current, recordId],
+    )
+  }
+
+  const removeRecord = (recordId: string) => {
+    setPhase('ready')
+    setSelectedRecordIds((current) =>
+      current.filter((id) => id !== recordId),
+    )
+  }
+
+  const handleDragOver = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+    setIsChestHovered(true)
+  }
+
+  const handleDragLeave = () => setIsChestHovered(false)
+
+  const handleDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault()
+    setIsChestHovered(false)
+    addRecord(event.dataTransfer.getData('text/plain'))
+  }
+
+  const reset = () => {
+    setPhase('ready')
+    setSelectedRecordIds([])
+  }
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="mx-auto max-w-6xl space-y-12 pb-12"
+      className="mx-auto max-w-6xl space-y-10 pb-12"
     >
-      <section className="relative overflow-hidden border-b border-stone-300 pb-10 pt-2">
-        <div className="absolute right-0 top-0 hidden select-none font-serif text-[13rem] leading-none text-orange-900/5 lg:block">
-          02
-        </div>
-        <p className="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-orange-900">
+      <section className="border-b border-stone-300 pb-8 pt-2">
+        <p className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-orange-900">
           <span className="h-px w-8 bg-orange-800" />
           Civic record · 48th Parliament
         </p>
         <h1 className="max-w-4xl font-serif text-5xl font-medium leading-[0.98] tracking-tight text-stone-950 sm:text-6xl lg:text-7xl">
-          Before you vote,
+          Put your concerns
           <br />
-          <span className="italic text-orange-900">check the receipt.</span>
+          <span className="italic text-orange-900">in the chest.</span>
         </h1>
-        <div className="mt-7 flex max-w-3xl flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <p className="max-w-xl text-lg leading-relaxed text-stone-700">
-            Five parties. Ten records. Follow the evidence from promise or
-            proposal to what Parliament says happened.
-          </p>
-          <p className="shrink-0 text-xs font-medium uppercase tracking-wider text-stone-500">
-            Snapshot · 7 Dec 2026
-          </p>
-        </div>
-      </section>
-
-      <section aria-labelledby="ranking-title" className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-900">
-              The podium
-            </p>
-            <h2
-              id="ranking-title"
-              className="mt-1 font-serif text-3xl font-medium tracking-tight text-stone-950"
-            >
-              Verified outcomes in this sample
-            </h2>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-stone-600">
-            <CircleHelp className="size-4" aria-hidden="true" />
-            <span>Two tracked records per party</span>
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {rankedProfiles.map((party, index) => {
-            const isSelected = party.id === selectedPartyId
-            const scorePercent = (party.score / party.outcomes.length) * 100
-
-            return (
-              <button
-                key={party.id}
-                type="button"
-                aria-pressed={isSelected}
-                aria-label={`${party.name}, rank ${index + 1}, ${party.score} of ${party.outcomes.length} verified outcomes`}
-                onClick={() => setSelectedPartyId(party.id)}
-                className={`group flex min-h-44 flex-col justify-between border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-800 ${
-                  isSelected
-                    ? 'border-stone-950 bg-stone-950 text-stone-50'
-                    : 'border-stone-300 bg-white text-stone-950 hover:border-stone-500'
-                }`}
-              >
-                <span className="flex items-center justify-between">
-                  <span
-                    className={`font-serif text-3xl ${
-                      isSelected ? 'text-orange-200' : 'text-orange-900'
-                    }`}
-                  >
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span
-                    className="size-3 rounded-full ring-4 ring-black/5"
-                    style={{ backgroundColor: party.accent }}
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="mt-6 block">
-                  <span className="block text-base font-semibold leading-tight">
-                    {party.shortName}
-                  </span>
-                  <span
-                    className={`mt-1 block text-xs ${
-                      isSelected ? 'text-stone-300' : 'text-stone-500'
-                    }`}
-                  >
-                    {party.role}
-                  </span>
-                </span>
-                <span className="mt-4 flex items-center justify-between gap-3">
-                  <span
-                    className={`text-xs ${
-                      isSelected ? 'text-stone-300' : 'text-stone-500'
-                    }`}
-                  >
-                    Verified
-                  </span>
-                  <span className="font-mono text-lg font-semibold">
-                    {party.score}/{party.outcomes.length}
-                  </span>
-                </span>
-                <span
-                  className={`mt-2 h-1 w-full ${
-                    isSelected ? 'bg-white/15' : 'bg-stone-100'
-                  }`}
-                  role="progressbar"
-                  aria-label={`${party.shortName} verified outcomes`}
-                  aria-valuemin={0}
-                  aria-valuemax={party.outcomes.length}
-                  aria-valuenow={party.score}
-                >
-                  <span
-                    className="block h-full bg-orange-500"
-                    style={{ width: `${scorePercent}%` }}
-                  />
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        <p className="max-w-4xl text-sm leading-relaxed text-stone-600">
-          This is a deliberately small evidence sample, not a rating of party
-          quality. A zero means no completed outcome was verified in these two
-          records; it does not mean a party achieved nothing. Government and
-          opposition parties also have different powers.
+        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-stone-700">
+          Pick promises and public records that matter to you. The parties race
+          to match those issues—then the evidence decides the podium.
         </p>
       </section>
 
-      <section aria-labelledby="receipt-title" className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-300 pb-4">
+      <section aria-labelledby="promise-title" className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-900">
-              The receipt
+              Choose your concerns
             </p>
             <h2
-              id="receipt-title"
+              id="promise-title"
               className="mt-1 font-serif text-3xl font-medium tracking-tight text-stone-950"
             >
-              {selectedParty.name}
+              Drag a card—or tap Add
             </h2>
-            <p className="mt-1 text-sm text-stone-600">{selectedParty.role}</p>
           </div>
-          <div className="border-l-2 border-orange-800 pl-4">
-            <p className="font-mono text-2xl font-semibold text-stone-950">
-              {selectedScore} / {selectedParty.outcomes.length}
-            </p>
-            <p className="text-xs uppercase tracking-wider text-stone-500">
-              verified outcomes
-            </p>
-          </div>
+          <p className="text-sm text-stone-600">
+            Ten source-linked records · duplicates count once per topic
+          </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          {selectedParty.outcomes.map((outcome, index) => {
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {allRecords.map(({ party, outcome }) => {
+            const isSelected = selectedRecordIds.includes(outcome.id)
             const status = statusCopy[outcome.status]
 
             return (
               <article
                 key={outcome.id}
-                className="flex flex-col border border-stone-300 bg-white p-5 sm:p-6"
+                draggable={phase !== 'faceoff'}
+                onDragStart={(event) => {
+                  event.dataTransfer.setData('text/plain', outcome.id)
+                  event.dataTransfer.effectAllowed = 'copy'
+                }}
+                className={`flex min-h-56 flex-col border bg-white p-4 transition-colors ${
+                  isSelected
+                    ? 'border-orange-900 ring-1 ring-orange-900'
+                    : 'border-stone-300 hover:border-stone-500'
+                } ${phase === 'faceoff' ? 'cursor-wait opacity-70' : 'cursor-grab active:cursor-grabbing'}`}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500">
-                    <FileText className="size-4" aria-hidden="true" />
-                    Record {index + 1} · {outcome.date}
-                  </span>
-                  {outcome.status === 'completed' && (
-                    <Check
-                      className="size-5 text-emerald-800"
-                      aria-label="Counted as completed"
+                  <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+                    <span
+                      className="size-2.5 rounded-full"
+                      style={{ backgroundColor: party.accent }}
+                      aria-hidden="true"
                     />
-                  )}
-                </div>
-                <h3 className="mt-4 font-serif text-2xl font-medium leading-tight text-stone-950">
-                  {outcome.title}
-                </h3>
-                <p className="mt-3 flex-1 text-base leading-relaxed text-stone-700">
-                  {outcome.summary}
-                </p>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
+                    {party.shortName}
+                  </span>
                   <Badge
                     variant="outline"
-                    className={`rounded-none px-2 py-1 text-xs font-semibold ${status.className}`}
+                    className={`rounded-none text-xs ${status.className}`}
                   >
                     {status.label}
                   </Badge>
+                </div>
+                <p className="mt-3 text-xs font-bold uppercase tracking-wider text-orange-900">
+                  {topicLabels[outcome.topic]}
+                </p>
+                <h3 className="mt-1 font-serif text-xl font-medium leading-tight text-stone-950">
+                  {outcome.title}
+                </h3>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-stone-600">
+                  {outcome.summary}
+                </p>
+                <div className="mt-4 flex items-center justify-between gap-3 border-t border-stone-200 pt-3">
                   <a
                     href={outcome.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={(event) => event.stopPropagation()}
                     className="inline-flex items-center gap-1 text-sm font-semibold text-orange-900 underline decoration-orange-900/40 underline-offset-4 hover:decoration-orange-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-800"
                   >
-                    {outcome.sourceLabel}
+                    <FileText className="size-4" aria-hidden="true" />
+                    Source
                     <ArrowUpRight className="size-4" aria-hidden="true" />
                   </a>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isSelected ? 'secondary' : 'outline'}
+                    disabled={phase === 'faceoff'}
+                    aria-label={`${isSelected ? 'Remove' : 'Add'} ${outcome.title} from ${party.shortName} ${isSelected ? 'from' : 'to'} the chest`}
+                    onClick={() => toggleRecord(outcome.id)}
+                  >
+                    {isSelected ? (
+                      <Check aria-hidden="true" />
+                    ) : (
+                      <Plus aria-hidden="true" />
+                    )}
+                    {isSelected ? 'In chest' : 'Add'}
+                  </Button>
                 </div>
               </article>
             )
@@ -252,14 +293,326 @@ export function HomePage() {
         </div>
       </section>
 
+      <section
+        aria-labelledby="chest-title"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`mx-auto max-w-3xl border-2 border-dashed p-5 text-center transition-colors sm:p-8 ${
+          isChestHovered
+            ? 'border-orange-900 bg-orange-100'
+            : 'border-stone-400 bg-[#f7f4ec]'
+        }`}
+      >
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-900">
+          Your issue chest
+        </p>
+        <h2
+          id="chest-title"
+          className="mt-2 font-serif text-3xl font-medium text-stone-950"
+        >
+          Drop your picks here
+        </h2>
+        <p className="mt-2 text-sm text-stone-600">
+          {selectedRecords.length}{' '}
+          {selectedRecords.length === 1 ? 'card' : 'cards'} ·{' '}
+          {selectedTopics.length} distinct
+          {selectedTopics.length === 1 ? ' concern' : ' concerns'}
+        </p>
+
+        <div
+          className="mx-auto mt-6 flex min-h-20 max-w-2xl flex-wrap items-center justify-center gap-2"
+          aria-live="polite"
+          aria-label="Selected concern cards"
+        >
+          {selectedRecords.length === 0 ? (
+            <p className="text-sm text-stone-500">
+              Add at least one card to begin.
+            </p>
+          ) : (
+            selectedRecords.map(({ party, outcome }) => (
+              <span
+                key={outcome.id}
+                className="inline-flex items-center gap-2 border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800"
+              >
+                <span
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: party.accent }}
+                  aria-hidden="true"
+                />
+                {topicLabels[outcome.topic]}
+                <button
+                  type="button"
+                  onClick={() => removeRecord(outcome.id)}
+                  className="rounded-full p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-800"
+                  aria-label={`Remove ${outcome.title} from chest`}
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              </span>
+            ))
+          )}
+        </div>
+
+        <div aria-hidden="true" className="mx-auto mt-3 w-36">
+          <div className="mx-auto h-4 w-32 border-2 border-b-0 border-amber-950 bg-amber-500" />
+          <div className="relative grid h-16 place-items-center border-2 border-amber-950 bg-amber-700">
+            <span className="absolute inset-y-0 left-5 w-1 border-x border-amber-950/60" />
+            <span className="absolute inset-y-0 right-5 w-1 border-x border-amber-950/60" />
+            <LockKeyhole className="size-6 text-amber-100" />
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Button
+            type="button"
+            size="lg"
+            disabled={selectedRecords.length === 0 || phase === 'faceoff'}
+            onClick={() => setPhase('faceoff')}
+            className="min-w-44 bg-orange-900 text-white hover:bg-orange-950"
+          >
+            {phase === 'faceoff' ? 'The race is on…' : 'Start the match'}
+          </Button>
+          {selectedRecords.length > 0 && phase !== 'faceoff' && (
+            <Button type="button" size="lg" variant="outline" onClick={reset}>
+              <RotateCcw aria-hidden="true" />
+              Clear chest
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {phase !== 'faceoff' && (
+        <div
+          role="region"
+          aria-label="Quick drop zone for your issue chest"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`fixed inset-x-4 bottom-4 z-40 mx-auto hidden max-w-xl border-2 border-dashed p-3 text-center shadow-lg md:block ${
+            isChestHovered
+              ? 'border-orange-900 bg-orange-100'
+              : 'border-stone-400 bg-[#f7f4ec]'
+          }`}
+        >
+          <p className="text-sm font-bold text-stone-950">
+            Drop into your issue chest
+          </p>
+          <p className="text-xs text-stone-600">
+            {selectedRecords.length}{' '}
+            {selectedRecords.length === 1 ? 'card' : 'cards'} ·{' '}
+            {selectedTopics.length} distinct
+            {selectedTopics.length === 1 ? ' concern' : ' concerns'}
+          </p>
+        </div>
+      )}
+
+      {phase !== 'ready' && (
+        <section
+          aria-labelledby="arena-title"
+          className="overflow-hidden border border-stone-300 bg-stone-950 p-4 text-stone-50 sm:p-8"
+        >
+          <div className="text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-300">
+              The policy arena
+            </p>
+            <h2
+              id="arena-title"
+              className="mt-2 font-serif text-3xl font-medium sm:text-4xl"
+            >
+              {phase === 'faceoff' ? 'The concerns collide' : 'The dust settles'}
+            </h2>
+          </div>
+
+          <div className="relative mx-auto mt-4 h-64 max-w-3xl overflow-hidden">
+            {partyProfiles.map((party, index) => {
+              const position = avatarPositions[index]
+
+              return (
+                <motion.div
+                  key={party.id}
+                  initial={false}
+                  animate={
+                    phase === 'faceoff'
+                      ? { left: '50%', top: '50%', scale: 0.72 }
+                      : { left: position.left, top: position.top, scale: 1 }
+                  }
+                  transition={{
+                    duration: phase === 'faceoff' ? 1.25 : 0.35,
+                    delay: phase === 'faceoff' ? index * 0.06 : 0,
+                    ease: 'easeInOut',
+                  }}
+                  style={{
+                    left: position.left,
+                    top: position.top,
+                    backgroundColor: party.accent,
+                  }}
+                  className="absolute z-10 grid size-14 place-items-center rounded-full border-2 border-white/80 font-bold text-white shadow-lg"
+                  title={party.name}
+                >
+                  {party.shortName.slice(0, 2).toUpperCase()}
+                </motion.div>
+              )
+            })}
+
+            {phase === 'faceoff' && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.25 }}
+                animate={{ opacity: [0, 0.9, 0.72], scale: [0.25, 1.15, 1] }}
+                transition={{ duration: 1.6, ease: 'easeOut' }}
+                className="pointer-events-none absolute left-1/2 top-1/2 z-20 size-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-stone-300/70 blur-2xl"
+                aria-hidden="true"
+              />
+            )}
+            {phase === 'faceoff' && (
+              <motion.p
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.8, duration: 0.25 }}
+                className="absolute inset-x-0 bottom-2 z-30 text-center text-xs font-bold uppercase tracking-[0.2em] text-orange-200"
+              >
+                Five parties · your concerns · one evidence-based result
+              </motion.p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {phase === 'results' && (
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          aria-labelledby="podium-title"
+          aria-live="polite"
+          className="space-y-5"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-300 pb-4">
+            <div>
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-orange-900">
+                <Trophy className="size-4" aria-hidden="true" />
+                The podium
+              </p>
+              <h2
+                id="podium-title"
+                className="mt-1 font-serif text-3xl font-medium tracking-tight text-stone-950 sm:text-4xl"
+              >
+                {winners.length > 1
+                  ? `Joint best match: ${winners.map((winner) => winner.party.shortName).join(' & ')}`
+                  : winners[0]
+                    ? `${winners[0].party.shortName} is your best match`
+                    : 'No records match these concerns yet'}
+              </h2>
+              <p className="mt-2 text-sm text-stone-600">
+                Best fit in this source sample—not an endorsement or a
+                definitive party rating.
+              </p>
+            </div>
+            <Button type="button" variant="outline" onClick={reset}>
+              <RotateCcw aria-hidden="true" />
+              Try different concerns
+            </Button>
+          </div>
+
+          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {scores.map((result, index) => {
+              const maxScore = selectedTopics.length * 2
+              const barHeight = Math.max(
+                40,
+                Math.round((result.score / Math.max(maxScore, 1)) * 160),
+              )
+              const isWinner = result.score === topScore && topScore > 0
+
+              return (
+                <article
+                  key={result.party.id}
+                  className={`border p-4 ${
+                    isWinner
+                      ? 'border-orange-900 bg-orange-900 text-white'
+                      : 'border-stone-300 bg-white text-stone-950'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`font-serif text-3xl ${
+                        isWinner ? 'text-orange-200' : 'text-orange-900'
+                      }`}
+                    >
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    {isWinner && (
+                      <Trophy
+                        className="size-5 text-orange-200"
+                        aria-label="Best match"
+                      />
+                    )}
+                  </div>
+                  <h3 className="mt-3 font-semibold">{result.party.shortName}</h3>
+                  <p
+                    className={`mt-1 font-mono text-lg ${
+                      isWinner ? 'text-orange-100' : 'text-stone-700'
+                    }`}
+                  >
+                    {formatScore(result.score)} pts
+                  </p>
+                  <div
+                    className={`mt-3 flex items-end ${
+                      isWinner ? 'bg-white/15' : 'bg-stone-100'
+                    }`}
+                    style={{ height: 72 }}
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="w-full bg-orange-500 transition-all"
+                      style={{ height: `${Math.min(barHeight, 72)}px` }}
+                    />
+                  </div>
+                  <ul className="mt-3 space-y-1 text-xs">
+                    {result.matches.map((match) => (
+                      <li
+                        key={match.topic}
+                        className={
+                          isWinner ? 'text-orange-100' : 'text-stone-600'
+                        }
+                      >
+                        {topicLabels[match.topic]} · {formatScore(match.points)}
+                      </li>
+                    ))}
+                    {result.matches.length === 0 && (
+                      <li
+                        className={
+                          isWinner ? 'text-orange-100' : 'text-stone-500'
+                        }
+                      >
+                        No matching record
+                      </li>
+                    )}
+                  </ul>
+                </article>
+              )
+            })}
+          </div>
+
+          <p className="flex items-start gap-2 text-sm leading-relaxed text-stone-600">
+            <CircleHelp className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>
+              Scoring: each distinct selected topic with a source-backed record
+              earns 1 point; add 1 for a completed outcome or 0.5 for work
+              underway. Proposed or stopped items earn no delivery bonus.
+              Topics without a record in this small sample do not score.
+            </span>
+          </p>
+        </motion.section>
+      )}
+
       <footer className="border-t border-stone-300 pt-5 text-sm leading-relaxed text-stone-600">
         <p className="flex items-start gap-2">
           <CircleHelp className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
-            Scoring rule: one point per completed, attributable outcome in the
-            two linked records. Proposed bills and work still underway are
-            shown, but not counted. This snapshot is not exhaustive; check each
-            source and consider the parties&apos; different roles.
+            This demo uses ten selected public records from the 48th Parliament.
+            A proposal is not an achievement, and a missing topic is not proof
+            that a party has no policy. Open the source on each card and make
+            your own judgement.
           </span>
         </p>
       </footer>

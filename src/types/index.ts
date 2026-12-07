@@ -12,10 +12,22 @@ export type OutcomeStatus =
   | 'proposed'
   | 'not-proceeding'
 
+export type PromiseTopic =
+  | 'education'
+  | 'housing'
+  | 'health'
+  | 'defence'
+  | 'climate'
+  | 'agriculture'
+  | 'environment'
+  | 'security'
+  | 'governance'
+
 export interface PartyOutcome {
   id: string
   title: string
   date: string
+  topic: PromiseTopic
   status: OutcomeStatus
   summary: string
   sourceLabel: string

@@ -2,8 +2,9 @@
 
 A static civic demo comparing a small, source-linked sample of records for five
 Australian political parties. The score counts completed outcomes in two
-curated records per party; it is not an exhaustive or objective rating of
-party performance. Proposed and ongoing work is shown but not scored.
+curated records per party. Users drag or tap records into an issue chest; the
+podium compares topic coverage plus delivery progress. It is not an exhaustive
+or objective rating of party performance.
 
 ## Stack
 

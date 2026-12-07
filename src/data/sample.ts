@@ -17,6 +17,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'help-debt-cut',
         title: '20% student debt reduction',
         date: '2025',
+        topic: 'education',
         status: 'completed',
         summary:
           'The Universities Accord (Cutting Student Debt by 20 Per Cent) Act 2025 received assent as Act No. 30.',
@@ -28,6 +29,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'first-home-buyer-deal',
         title: 'First-home buyer housing deal',
         date: '2026',
+        topic: 'housing',
         status: 'underway',
         summary:
           'The government announced an agreement intended to unlock 17,000 homes in South Australia; construction is planned for 2026–27.',
@@ -48,6 +50,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'no-jab-no-pay',
         title: 'No Jab No Pay Repeal Bill',
         date: '2025–26',
+        topic: 'health',
         status: 'not-proceeding',
         summary:
           'Senator Alex Antic introduced the private bill. Parliament records its status as “Not Proceeding”; it is a proposal, not a delivered outcome.',
@@ -59,6 +62,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'defence-heritage',
         title: 'Protecting Australia’s Defence Heritage Bill',
         date: '2026',
+        topic: 'defence',
         status: 'proposed',
         summary:
           'Senator James Paterson sponsored this private bill. The Parliament record shows it before the Senate, not enacted.',
@@ -79,6 +83,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'repeal-net-zero',
         title: 'Repeal Net Zero Bill',
         date: '2025',
+        topic: 'climate',
         status: 'proposed',
         summary:
           'Senator Matthew Canavan sponsored the private bill. Parliament lists it before the Senate; introduction alone is not a completed outcome.',
@@ -90,6 +95,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'prime-agricultural-land',
         title: 'Prime Agricultural Land Protection Bill',
         date: '2026',
+        topic: 'agriculture',
         status: 'proposed',
         summary:
           'Senator Matthew Canavan sponsored a bill to establish a framework for identifying and protecting prime agricultural land. It remains before the Senate.',
@@ -110,6 +116,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'environment-protection-reform',
         title: 'Environment Protection Reform Bill',
         date: '2025',
+        topic: 'environment',
         status: 'completed',
         summary:
           'The Parliament record lists 91 Australian Greens amendments agreed to before the bill passed both Houses on 28 November 2025.',
@@ -121,6 +128,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'tertiary-education-commission',
         title: 'Australian Tertiary Education Commission',
         date: '2026',
+        topic: 'education',
         status: 'completed',
         summary:
           'The Parliament record lists 15 Australian Greens amendments agreed to before the bill passed both Houses on 31 March 2026.',
@@ -141,6 +149,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'foreign-terrorist-fighters',
         title: 'Protecting Australians from Foreign Terrorist Fighters Bill',
         date: '2026',
+        topic: 'security',
         status: 'proposed',
         summary:
           'Senator Pauline Hanson introduced the private bill. The parliamentary speech records the proposal; it is not evidence of an enacted outcome.',
@@ -152,6 +161,7 @@ export const partyProfiles: PartyProfile[] = [
         id: 'safe-staffing-guarantee',
         title: 'Safe Staffing Guarantee Bill',
         date: '2026',
+        topic: 'governance',
         status: 'proposed',
         summary:
           'Senator Pauline Hanson sponsored a bill on staffing for non-government parliamentarians. The record shows it before the Senate.',

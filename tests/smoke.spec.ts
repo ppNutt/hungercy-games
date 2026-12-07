@@ -24,7 +24,7 @@ test.describe('homepage (demo)', () => {
     await page.goto('./')
     await expect(page).toHaveTitle(/The Voter's Receipt/)
     await expect(
-      page.getByRole('heading', { name: /check the receipt/i }),
+      page.getByRole('heading', { name: /Put your concerns in the chest/i }),
     ).toBeVisible()
     // No login/auth UI of any kind.
     await expect(page.locator('input[type="password"]')).toHaveCount(0)
@@ -47,27 +47,55 @@ test.describe('homepage (demo)', () => {
     await expect(page).toHaveURL(/walkthrough\/page1\/$/)
   })
 
-  test('party ranking opens its evidence receipt', async ({ page }) => {
+  test('selected concerns produce a sourced party-match podium', async ({
+    page,
+  }) => {
     await page.goto('./')
-    const greens = page.getByRole('button', {
-      name: /Australian Greens, rank 1, 2 of 2 verified outcomes/,
-    })
-    await greens.click()
-    await expect(greens).toHaveAttribute('aria-pressed', 'true')
-    await expect(
-      page.getByRole('heading', { name: 'Australian Greens' }),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('link', { name: /Parliament bill record/ }).first(),
-    ).toHaveAttribute('href', /aph\.gov\.au/)
-
     await page
-      .getByRole('button', { name: /One Nation, rank/ })
+      .getByRole('button', {
+        name: /Add 20% student debt reduction from Labor to the chest/,
+      })
+      .click()
+    await page
+      .getByRole('button', {
+        name: /Add No Jab No Pay Repeal Bill from Liberal to the chest/,
+      })
       .click()
     await expect(
-      page.getByRole('heading', { name: 'Pauline Hanson’s One Nation' }),
+      page
+        .locator('section[aria-labelledby="chest-title"]')
+        .getByText('2 cards · 2 distinct concerns'),
     ).toBeVisible()
-    await expect(page.getByText('0 / 2')).toBeVisible()
+    await page.getByRole('button', { name: 'Start the match' }).click()
+    await expect(
+      page.getByRole('heading', {
+        name: 'Joint best match: Labor & Greens',
+      }),
+    ).toBeVisible({ timeout: 8000 })
+    await expect(
+      page.getByText('Best fit in this source sample', { exact: false }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Source' }).first(),
+    ).toHaveAttribute('href', /aph\.gov\.au/)
+  })
+
+  test('dragging a record into the chest adds that concern', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'desktop-chromium',
+      'drag-and-drop is covered on desktop; mobile uses the Add button',
+    )
+    await page.goto('./')
+    const card = page
+      .locator('article[draggable="true"]')
+      .filter({ hasText: 'First-home buyer housing deal' })
+    const chest = page.getByRole('region', {
+      name: 'Quick drop zone for your issue chest',
+    })
+    await card.dragTo(chest)
+    await expect(chest.getByText('1 card · 1 distinct concern')).toBeVisible()
   })
 
   test('mobile layout has no horizontal overflow', async ({ page }, testInfo) => {
