@@ -22,9 +22,9 @@ test.describe('homepage (demo)', () => {
   test('loads without errors, auth or missing assets', async ({ page }) => {
     const { consoleErrors, failedRequests } = collectErrors(page)
     await page.goto('./')
-    await expect(page).toHaveTitle(/Hackathon Starter/)
+    await expect(page).toHaveTitle(/The Voter's Receipt/)
     await expect(
-      page.getByRole('heading', { name: /development environment is working/i }),
+      page.getByRole('heading', { name: /check the receipt/i }),
     ).toBeVisible()
     // No login/auth UI of any kind.
     await expect(page.locator('input[type="password"]')).toHaveCount(0)
@@ -47,12 +47,27 @@ test.describe('homepage (demo)', () => {
     await expect(page).toHaveURL(/walkthrough\/page1\/$/)
   })
 
-  test('core UI components work', async ({ page }) => {
+  test('party ranking opens its evidence receipt', async ({ page }) => {
     await page.goto('./')
-    await page.getByRole('button', { name: 'Show toast' }).click()
-    await expect(page.getByText('Toast notifications work')).toBeVisible()
-    await page.getByRole('button', { name: 'Open dialog' }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    const greens = page.getByRole('button', {
+      name: /Australian Greens, rank 1, 2 of 2 verified outcomes/,
+    })
+    await greens.click()
+    await expect(greens).toHaveAttribute('aria-pressed', 'true')
+    await expect(
+      page.getByRole('heading', { name: 'Australian Greens' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: /Parliament bill record/ }).first(),
+    ).toHaveAttribute('href', /aph\.gov\.au/)
+
+    await page
+      .getByRole('button', { name: /One Nation, rank/ })
+      .click()
+    await expect(
+      page.getByRole('heading', { name: 'Pauline Hanson’s One Nation' }),
+    ).toBeVisible()
+    await expect(page.getByText('0 / 2')).toBeVisible()
   })
 
   test('mobile layout has no horizontal overflow', async ({ page }, testInfo) => {
@@ -60,6 +75,7 @@ test.describe('homepage (demo)', () => {
       testInfo.project.name !== 'mobile-chromium',
       'mobile project only',
     )
+    await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('./')
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -74,7 +90,9 @@ test.describe('walkthrough', () => {
   }) => {
     const { failedRequests } = collectErrors(page)
     await page.goto('./walkthrough/page1/')
-    await expect(page.getByRole('heading', { name: 'The Problem' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: /Trust needs receipts/ }),
+    ).toBeVisible()
     const nav = page.getByRole('navigation', { name: 'Walkthrough' })
     await expect(nav).toBeVisible()
     await expect(nav.locator('[data-walkthrough-count]')).toHaveText('1 / 5')
@@ -140,12 +158,12 @@ test.describe('walkthrough', () => {
   test('demo link and Demo button return to the demo', async ({ page }) => {
     await page.goto('./walkthrough/page3/')
     await page.getByRole('link', { name: 'Open the live demo' }).click()
-    await expect(page).toHaveTitle(/Hackathon Starter/)
+    await expect(page).toHaveTitle(/The Voter's Receipt/)
     await page.goto('./walkthrough/page1/')
     await page
       .getByRole('navigation', { name: 'Walkthrough' })
       .getByRole('button', { name: 'Demo' })
       .click()
-    await expect(page).toHaveTitle(/Hackathon Starter/)
+    await expect(page).toHaveTitle(/The Voter's Receipt/)
   })
 })

@@ -9,14 +9,20 @@ everything else.
 The complete official rules are in [docs/HACKATHON_RULES.md](../docs/HACKATHON_RULES.md)
 (verbatim copy of https://perthaibuilders.com/micro-hackathon/rules.md) and the
 official skill is installed at [.github/skills/micro-hackathon/SKILL.md](skills/micro-hackathon/SKILL.md).
-Follow them exactly. Never invent or modify official rules. Key points:
+The live brief at https://perthaibuilders.com/agent can change during the event;
+check it at the start and refresh it when asked for current problems or time,
+but no more often than every few minutes.
+Follow the current brief and official rules. If anything conflicts, the
+contestant and organisers take precedence. Never invent or modify official
+rules. Key points:
 
 - The entry is **one public link opening on `walkthrough/page1/`**, no login,
   must stay up and work on mobile.
 - Walkthrough pages live at `walkthrough/pageN/index.html` and use the
   official `public/walkthrough.js` (never modify or replace it) for the
   required controls: Next (Right/Space/PageDown + button), Back
-  (Left/PageUp + button), `N / 5` counter, Next disabled on the last page.
+  (Left/PageUp + button), a page counter, Next disabled on the last page, and
+  navigation keys ignored while typing in a form field.
 - The contestant registers the entry themselves before the clock stops —
   remind them around minute 45.
 
@@ -90,10 +96,12 @@ stated reason the demo fails without it.
 - **The user makes the product decisions. Copilot handles implementation.**
   Never choose the final idea without the user's explicit approval.
 - Keep responses concise — reading time is competition time.
+- Track time using the system clock when commands are available; otherwise
+  ask how much time is left and state it in replies.
 - Prioritise working functionality over polish; smallest working solution
   first; do not overengineer.
 - Report blockers immediately with the smallest viable fix.
-- The user reports remaining time; use it to manage scope:
+- Use the remaining time to manage scope:
   0–5 ideas → 5–15 thinnest version deployed → 15–40 improve the demo path →
   40–50 walkthrough, stop adding features (remind about registration) →
   50–60 rehearse, fix only critical issues.

@@ -1,8 +1,9 @@
-# Hackathon Starter — Perth AI Builders Micro-Hackathon
+# The Voter's Receipt — Perth AI Builders Micro-Hackathon
 
-A pre-configured, reusable starter environment for the 60-minute
-micro-hackathon. No challenge-specific code — just a verified pipeline from
-idea to public URL.
+A static civic demo comparing a small, source-linked sample of records for five
+Australian political parties. The score counts completed outcomes in two
+curated records per party; it is not an exhaustive or objective rating of
+party performance. Proposed and ongoing work is shown but not scored.
 
 ## Stack
 
@@ -22,14 +23,14 @@ npm test           # build + Playwright smoke tests
 
 | Path | Purpose |
 |---|---|
-| `src/` | React app (placeholder homepage verifying the environment) |
+| `src/` | React app, party record data, and evidence-based ranking |
 | `src/components/ui/` | shadcn/ui: button, card, dialog, input, select, tabs, badge, sonner (toast), spinner, progress, tooltip, skeleton, label |
 | `public/walkthrough/page1..5/` | Five static presentation pages wired to the official `walkthrough.js` |
 | `public/walkthrough.js` | Official navigation script (do not modify) |
 | `.github/skills/` | Official `micro-hackathon` skill + custom skills: planner, designer, developer, pitch, QA |
 | `.github/workflows/deploy.yml` | Auto build + deploy to GitHub Pages |
 | `.github/copilot-instructions.md` | Persistent Copilot instructions |
-| `tests/smoke.spec.ts` | Playwright smoke suite |
+| `tests/smoke.spec.ts` | Playwright smoke suite for the demo and walkthrough |
 | `docs/` | Official rules copy, deployment guide, competition prompt, checklist |
 
 ## Deployment
